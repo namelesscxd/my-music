@@ -2,127 +2,126 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#121212">
 <title>My Music</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, Segoe UI, Roboto, sans-serif; background: #121212; color: #fff; padding-bottom: 270px; }
-  header { padding: 20px; background: linear-gradient(#1db95433, #121212); }
-  h1 { margin: 0 0 14px; font-size: 26px; }
-  form { display: flex; gap: 8px; margin-bottom: 8px; }
-  input { flex: 1; padding: 12px 16px; border-radius: 999px; border: none; font-size: 16px; background: #2a2a2a; color: #fff; outline: none; }
-  button { padding: 12px 20px; border-radius: 999px; border: none; background: #1db954; color: #000; font-weight: 700; font-size: 15px; cursor: pointer; }
-  #status { padding: 0 20px; color: #b3b3b3; font-size: 14px; }
-  #results { list-style: none; margin: 0; padding: 8px 12px; }
-  #results li { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 8px; cursor: pointer; }
-  #results li.active { background: #2a2a2a; }
-  #results li.active .t { color: #1db954; }
-  #results img { width: 64px; height: 48px; object-fit: cover; border-radius: 4px; }
-  .t { font-size: 15px; } .c { font-size: 13px; color: #b3b3b3; }
-  #bar { position: fixed; left: 0; right: 0; bottom: 0; background: #181818; border-top: 1px solid #282828; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  #now { font-size: 14px; color: #b3b3b3; text-align: center; }
-  #controls button { background: #fff; margin: 0 4px; padding: 8px 16px; }
-  #player { width: 320px; height: 180px; max-width: 100%; }
-  #login { display: none; }
-  .small { background: none; color: #b3b3b3; font-weight: 400; padding: 4px 0; font-size: 13px; }
+  *{box-sizing:border-box}
+  body{margin:0;background:#121212;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-bottom:170px}
+  header{position:sticky;top:0;background:#121212;padding:16px 16px 10px;z-index:2}
+  h1{margin:0 0 12px;font-size:24px}
+  form{display:flex;gap:8px}
+  input{flex:1;padding:12px 14px;border-radius:24px;border:none;font-size:16px;background:#2a2a2a;color:#fff}
+  button{border:none;border-radius:24px;background:#1db954;color:#000;font-weight:700;padding:12px 16px;font-size:16px}
+  #msg{padding:8px 16px;color:#aaa;font-size:14px}
+  .row{display:flex;align-items:center;gap:12px;padding:8px 16px;cursor:pointer}
+  .row.on .t{color:#1db954}
+  .row img{width:52px;height:52px;border-radius:4px;object-fit:cover;background:#333}
+  .t{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .a{font-size:13px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .info{min-width:0;flex:1}
+  #bar{position:fixed;left:0;right:0;bottom:0;background:#181818;border-top:1px solid #282828;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+  #now{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  #now img{width:48px;height:48px;border-radius:4px;background:#333;object-fit:cover}
+  #ctrl{display:flex;justify-content:center;gap:28px;margin-top:6px}
+  #ctrl button{background:none;color:#fff;font-size:26px;padding:4px 10px}
+  #ctrl #pp{background:#fff;color:#000;width:48px;height:48px;border-radius:50%;font-size:20px;padding:0}
+  input[type=range]{width:100%;padding:0;background:none;accent-color:#1db954}
 </style>
 </head>
 <body>
 <header>
   <h1>My Music</h1>
-  <form id="login">
-    <input id="user" placeholder="App username" autocomplete="username">
-    <input id="pass" type="password" placeholder="App password" autocomplete="current-password">
-    <button>Log in</button>
-  </form>
-  <form id="f"><input id="q" placeholder="Search any song or artist" autocomplete="off"><button>Search</button></form>
-  <button class="small" id="logout">Log out</button>
+  <form id="f"><input id="q" placeholder="Search songs or artists" autocomplete="off" autocapitalize="off"><button>Search</button></form>
 </header>
-<div id="status"></div>
-<ul id="results"></ul>
+<div id="msg">Type a song or artist and press Search.</div>
+<div id="list"></div>
+
 <div id="bar">
-  <div id="player"></div>
-  <div id="now">Nothing playing</div>
-  <div id="controls"><button id="prev">Prev</button><button id="pp">Play/Pause</button><button id="next">Next</button></div>
+  <div id="now"><img id="nimg" alt=""><div class="info"><div class="t" id="nt">Nothing playing</div><div class="a" id="na"></div></div></div>
+  <input type="range" id="seek" min="0" max="100" value="0">
+  <div id="ctrl"><button id="prev">&#9198;</button><button id="pp">&#9654;</button><button id="next">&#9197;</button></div>
 </div>
+<audio id="au" preload="auto"></audio>
+
 <script>
-  var API = 'https://namelesscx.app.n8n.cloud/webhook/my-music';
-  var player = null, list = [], idx = -1;
-  var auth = localStorage.getItem('musicAuth');
-  function $(id) { return document.getElementById(id); }
-  function decode(s) { var t = document.createElement('textarea'); t.innerHTML = s; return t.value; }
-  function showLogin(msg) { $('login').style.display = 'flex'; $('f').style.display = 'none'; $('status').textContent = msg || 'Log in with your app username and password.'; }
-  function showSearch() { $('login').style.display = 'none'; $('f').style.display = 'flex'; }
-  if (auth) showSearch(); else showLogin();
+const APP = 'MyMusicApp';
+const API = 'https://api.audius.co/v1';
+const au = document.getElementById('au');
+let tracks = [], cur = -1;
 
-  $('login').onsubmit = function (ev) {
-    ev.preventDefault();
-    auth = 'Basic ' + btoa(unescape(encodeURIComponent($('user').value + ':' + $('pass').value)));
-    $('status').textContent = 'Checking...';
-    fetch(API, { headers: { Authorization: auth } }).then(function (r) {
-      if (!r.ok) { auth = null; showLogin('Wrong username or password.'); return; }
-      localStorage.setItem('musicAuth', auth); showSearch(); $('status').textContent = 'Logged in. Search for a song.';
-    }).catch(function () { showLogin('Could not reach the music service.'); });
-  };
-  $('logout').onclick = function () { localStorage.removeItem('musicAuth'); auth = null; showLogin(); };
+function art(t){ return (t.artwork && (t.artwork['480x480'] || t.artwork['150x150'])) || ''; }
 
-  var tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(tag);
-  window.onYouTubeIframeAPIReady = function () {
-    player = new YT.Player('player', { width: '320', height: '180', playerVars: { playsinline: 1 },
-      events: {
-        onStateChange: function (e) { if (e.data === YT.PlayerState.ENDED) play(idx + 1); },
-        onError: function () { $('now').textContent = 'This song cannot be played here, skipping...'; setTimeout(function () { play(idx + 1); }, 1500); }
-      } });
-  };
-  function play(i) {
-    if (!player || !player.loadVideoById) { $('now').textContent = 'Player still loading, try again in a second'; return; }
-    if (i < 0 || i >= list.length) return;
-    idx = i;
-    player.loadVideoById(list[i].id);
-    $('now').textContent = list[i].title + ' - ' + list[i].channel;
-    var lis = document.querySelectorAll('#results li');
-    for (var k = 0; k < lis.length; k++) lis[k].className = (k === i ? 'active' : '');
+document.getElementById('f').onsubmit = async e => {
+  e.preventDefault();
+  const q = document.getElementById('q').value.trim();
+  if (!q) return;
+  const msg = document.getElementById('msg');
+  msg.textContent = 'Searching...';
+  try {
+    const r = await fetch(API + '/tracks/search?query=' + encodeURIComponent(q) + '&limit=30&app_name=' + APP);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    tracks = (j.data || []).filter(t => t.is_streamable !== false);
+    cur = -1;
+    msg.textContent = tracks.length ? tracks.length + ' songs' : 'No songs found. Try another search.';
+    draw();
+  } catch (err) { msg.textContent = 'Search failed (' + err.message + '). Try again.'; }
+};
+
+function draw(){
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  tracks.forEach((t, i) => {
+    const d = document.createElement('div');
+    d.className = 'row' + (i === cur ? ' on' : '');
+    d.innerHTML = '<img loading="lazy" alt=""><div class="info"><div class="t"></div><div class="a"></div></div>';
+    d.querySelector('img').src = art(t);
+    d.querySelector('.t').textContent = t.title;
+    d.querySelector('.a').textContent = t.user ? t.user.name : '';
+    d.onclick = () => play(i);
+    list.appendChild(d);
+  });
+}
+
+function play(i){
+  if (i < 0 || i >= tracks.length) return;
+  cur = i;
+  const t = tracks[i];
+  au.src = API + '/tracks/' + t.id + '/stream?app_name=' + APP;
+  au.play().catch(() => {});
+  document.getElementById('nt').textContent = t.title;
+  document.getElementById('na').textContent = t.user ? t.user.name : '';
+  document.getElementById('nimg').src = art(t);
+  draw();
+  if ('mediaSession' in navigator) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: t.title, artist: t.user ? t.user.name : '',
+      artwork: art(t) ? [{ src: art(t), sizes: '480x480', type: 'image/jpeg' }] : []
+    });
   }
-  $('prev').onclick = function () { play(idx - 1); };
-  $('next').onclick = function () { play(idx + 1); };
-  $('pp').onclick = function () {
-    if (!player || !player.getPlayerState) return;
-    if (player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo(); else player.playVideo();
-  };
-  $('f').onsubmit = function (ev) {
-    ev.preventDefault();
-    var q = $('q').value.trim();
-    if (!q) return;
-    $('status').textContent = 'Searching...';
-    fetch(API + '?q=' + encodeURIComponent(q), { headers: { Authorization: auth } })
-      .then(function (r) {
-        if (r.status === 401 || r.status === 403) { localStorage.removeItem('musicAuth'); showLogin('Please log in again.'); throw null; }
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      })
-      .then(function (data) {
-        var items = (data && data.items) || [];
-        list = [];
-        var ul = $('results'); ul.innerHTML = '';
-        items.forEach(function (it) {
-          if (!it.id || !it.id.videoId) return;
-          var song = { id: it.id.videoId, title: decode(it.snippet.title), channel: decode(it.snippet.channelTitle),
-            thumb: it.snippet.thumbnails && it.snippet.thumbnails.medium ? it.snippet.thumbnails.medium.url : '' };
-          var n = list.length; list.push(song);
-          var li = document.createElement('li');
-          var img = document.createElement('img'); img.src = song.thumb;
-          var d = document.createElement('div');
-          var t = document.createElement('div'); t.className = 't'; t.textContent = song.title;
-          var c = document.createElement('div'); c.className = 'c'; c.textContent = song.channel;
-          d.appendChild(t); d.appendChild(c); li.appendChild(img); li.appendChild(d);
-          li.onclick = function () { play(n); };
-          ul.appendChild(li);
-        });
-        $('status').textContent = list.length ? list.length + ' results - tap a song to play' : 'No results';
-      })
-      .catch(function (e) { if (e) $('status').textContent = 'Search failed (' + e.message + ').'; });
-  };
+}
+
+const pp = document.getElementById('pp');
+pp.onclick = () => { if (cur < 0) { play(0); return; } au.paused ? au.play() : au.pause(); };
+document.getElementById('next').onclick = () => play(cur + 1);
+document.getElementById('prev').onclick = () => (au.currentTime > 3 ? au.currentTime = 0 : play(cur - 1));
+au.onplay = () => pp.innerHTML = '&#10074;&#10074;';
+au.onpause = () => pp.innerHTML = '&#9654;';
+au.onended = () => play(cur + 1);
+const seek = document.getElementById('seek');
+au.ontimeupdate = () => { if (au.duration) seek.value = au.currentTime / au.duration * 100; };
+seek.oninput = () => { if (au.duration) au.currentTime = seek.value / 100 * au.duration; };
+
+if ('mediaSession' in navigator) {
+  navigator.mediaSession.setActionHandler('play', () => au.play());
+  navigator.mediaSession.setActionHandler('pause', () => au.pause());
+  navigator.mediaSession.setActionHandler('nexttrack', () => play(cur + 1));
+  navigator.mediaSession.setActionHandler('previoustrack', () => play(cur - 1));
+}
 </script>
 </body>
 </html>
